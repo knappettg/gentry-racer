@@ -5,6 +5,81 @@
   <title>Javascript Racer - v4 (final)</title>
   <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
   <link href="common.css" rel="stylesheet" type="text/css" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+
+<style>
+  html, body {
+    margin: 0;
+    padding: 0;
+    overflow-x: hidden;
+  }
+
+  #racer {
+    position: relative;
+    width: 100%;
+    touch-action: none;
+  }
+
+  #canvas {
+    max-width: 100%;
+    height: auto;
+    display: block;
+    touch-action: none;
+  }
+
+  #touchControls {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    max-width: 500px;
+    margin: 12px auto;
+    padding: 0 12px;
+    box-sizing: border-box;
+    gap: 12px;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .touchGroup {
+    display: flex;
+    gap: 10px;
+  }
+
+  .touchButton {
+    width: 68px;
+    height: 68px;
+    border: 2px solid white;
+    border-radius: 16px;
+    background: rgba(25, 25, 25, 0.8);
+    color: white;
+    font-size: 30px;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .touchButton.active {
+    background: rgba(0, 150, 255, 0.9);
+    transform: scale(0.94);
+  }
+
+  @media (orientation: landscape) {
+    #touchControls {
+      max-width: 650px;
+    }
+
+    .touchButton {
+      width: 76px;
+      height: 76px;
+    }
+  }
+</style>
 </head> 
 
 <body> 
