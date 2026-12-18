@@ -400,7 +400,7 @@ gentryImg.src = "images/red.png";var resolution     = null;                    /
 
         if (segment == playerSegment) {
           if (gentryImg.complete && gentryImg.naturalWidth > 0) {
-  var carW = width * 0.24;
+  var carW = width * 0.26;
   var carH = carW * (gentryImg.naturalHeight / gentryImg.naturalWidth);
   var bounce = (speed / maxSpeed) * (Math.random() > 0.5 ? 2 : -2);
   ctx.drawImage(gentryImg, (width - carW) / 2, height - carH - 12 + bounce, carW, carH);
