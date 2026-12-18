@@ -109,7 +109,8 @@
     var ctx            = canvas.getContext('2d'); // ...and its drawing context
     var background     = null;                    // our background image (loaded below)
     var sprites        = null;                    // our spritesheet (loaded below)
-    var resolution     = null;                    // scaling factor to provide resolution independence (computed)
+    var gentryImg = new Image();
+gentryImg.src = "images/driving seat.png";var resolution     = null;                    // scaling factor to provide resolution independence (computed)
     var roadWidth      = 2000;                    // actually half the roads width, easier math if the road spans from -roadWidth to +roadWidth
     var segmentLength  = 200;                     // length of a single segment
     var rumbleLength   = 3;                       // number of segments per red/white rumble strip
@@ -398,12 +399,12 @@
         }
 
         if (segment == playerSegment) {
-          Render.player(ctx, width, height, resolution, roadWidth, sprites, speed/maxSpeed,
-                        cameraDepth/playerZ,
-                        width/2,
-                        (height/2) - (cameraDepth/playerZ * Util.interpolate(playerSegment.p1.camera.y, playerSegment.p2.camera.y, playerPercent) * height/2),
-                        speed * (keyLeft ? -1 : keyRight ? 1 : 0),
-                        playerSegment.p2.world.y - playerSegment.p1.world.y);
+          if (gentryImg.complete && gentryImg.naturalWidth > 0) {
+  var carW = width * 0.24;
+  var carH = carW * (gentryImg.naturalHeight / gentryImg.naturalWidth);
+  var bounce = (speed / maxSpeed) * (Math.random() > 0.5 ? 2 : -2);
+  ctx.drawImage(gentryImg, (width - carW) / 2, height - carH - 12 + bounce, carW, carH);
+}
         }
       }
     }
