@@ -224,6 +224,9 @@ gentryImg.src = "images/red.png";var resolution     = null;                    /
     var keyRight       = false;
     var keyFaster      = false;
     var keySlower      = false;
+
+
+    
 var touchButtons = document.querySelectorAll('.touchButton');
 
 touchButtons.forEach(function(button) {
@@ -261,7 +264,16 @@ touchButtons.forEach(function(button) {
 window.addEventListener('blur', function() {
   keyLeft = keyRight = keyFaster = keySlower = false;
 });
-
+window.addEventListener('keydown', function(e) {
+  if (
+    e.key === 'ArrowUp' ||
+    e.key === 'ArrowDown' ||
+    e.key === 'ArrowLeft' ||
+    e.key === 'ArrowRight'
+  ) {
+    e.preventDefault();
+  }
+}, { passive: false });
     
 
     var hud = {
