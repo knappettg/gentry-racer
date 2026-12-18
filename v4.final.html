@@ -684,6 +684,29 @@ gentryImg.src = "images/red.png";var resolution     = null;                    /
     //=========================================================================
 
   </script>
+<script>
+  (function () {
+    const canvas = document.getElementById('racer');
+    if (!canvas) return;
 
+    canvas.setAttribute('tabindex', '0');
+    canvas.style.outline = 'none';
+
+    canvas.addEventListener('pointerdown', () => {
+      canvas.focus();
+    });
+
+    window.addEventListener('load', () => {
+      window.focus();
+      canvas.focus();
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
+        e.preventDefault();
+      }
+    }, false);
+  })();
+</script>
 </body> 
 </html>
