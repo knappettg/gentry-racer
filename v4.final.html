@@ -224,6 +224,45 @@ gentryImg.src = "images/red.png";var resolution     = null;                    /
     var keyRight       = false;
     var keyFaster      = false;
     var keySlower      = false;
+var touchButtons = document.querySelectorAll('.touchButton');
+
+touchButtons.forEach(function(button) {
+
+  function press() {
+    button.classList.add('active');
+
+    if (button.dataset.key === 'left') keyLeft = true;
+    if (button.dataset.key === 'right') keyRight = true;
+    if (button.dataset.key === 'faster') keyFaster = true;
+    if (button.dataset.key === 'slower') keySlower = true;
+  }
+
+  function release() {
+    button.classList.remove('active');
+
+    if (button.dataset.key === 'left') keyLeft = false;
+    if (button.dataset.key === 'right') keyRight = false;
+    if (button.dataset.key === 'faster') keyFaster = false;
+    if (button.dataset.key === 'slower') keySlower = false;
+  }
+
+  button.addEventListener('pointerdown', function(e) {
+    e.preventDefault();
+    press();
+    button.setPointerCapture(e.pointerId);
+  });
+
+  button.addEventListener('pointerup', release);
+  button.addEventListener('pointercancel', release);
+  button.addEventListener('lostpointercapture', release);
+
+});
+
+window.addEventListener('blur', function() {
+  keyLeft = keyRight = keyFaster = keySlower = false;
+});
+
+    
 
     var hud = {
       speed:            { value: null, dom: Dom.get('speed_value')            },
