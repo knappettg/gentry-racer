@@ -154,6 +154,16 @@
     </canvas>
     Loading...
   </div>
+  <div id="touchControls">
+  <div class="touchGroup">
+    <button class="touchButton" data-key="left">◀</button>
+    <button class="touchButton" data-key="right">▶</button>
+  </div>
+  <div class="touchGroup">
+    <button class="touchButton" data-key="slower">▼</button>
+    <button class="touchButton" data-key="faster">▲</button>
+  </div>
+</div>
 
   <audio id='music'>
     <source src="music/racer.ogg">
@@ -760,28 +770,77 @@ gentryImg.src = "images/red.png";var resolution     = null;                    /
 
   </script>
 <script>
-  (function () {
-    const canvas = document.getElementById('racer');
-    if (!canvas) return;
+(function () {
+  const buttons = document.querySelectorAll('.touchButton');
 
-    canvas.setAttribute('tabindex', '0');
-    canvas.style.outline = 'none';
+  const keyMap = {
+    left: 'keyLeft',
+    right: 'keyRight',
+    faster: 'keyFaster',
+    slower: 'keySlower'
+  };
 
-    canvas.addEventListener('pointerdown', () => {
-      canvas.focus();
+  function releaseButton(button) {
+    const key = keyMap[button.dataset.key];
+    if (key) {
+      window[key] = false;
+    }
+    button.classList.remove('active');
+  }
+
+  buttons.forEach(function(button) {
+    button.addEventListener('pointerdown', function(e) {
+      e.preventDefault();
+
+      const key = keyMap[button.dataset.key];
+      if (!key) return;
+
+      window[key] = true;
+      button.classList.add('active');
+
+      button.setPointerCapture(e.pointerId);
     });
 
-    window.addEventListener('load', () => {
-      window.focus();
-      canvas.focus();
+    button.addEventListener('pointerup', function(e) {
+      e.preventDefault();
+      releaseButton(button);
     });
 
-    window.addEventListener('keydown', (e) => {
-      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
-        e.preventDefault();
-      }
-    }, false);
-  })();
+    button.addEventListener('pointercancel', function() {
+      releaseButton(button);
+    });
+
+    button.addEventListener('lostpointercapture', function() {
+      releaseButton(button);
+    });
+
+    button.addEventListener('contextmenu', function(e) {
+      e.preventDefault();
+    });
+  });
+
+  function releaseAll() {
+    buttons.forEach(releaseButton);
+  }
+
+  window.addEventListener('blur', releaseAll);
+
+  document.addEventListener('visibilitychange', function() {
+    if (document.hidden) releaseAll();
+  });
+
+  window.addEventListener('keydown', function(e) {
+    if ([
+      'ArrowUp',
+      'ArrowDown',
+      'ArrowLeft',
+      'ArrowRight'
+    ].includes(e.code)) {
+      e.preventDefault();
+    }
+  });
+
+})();
 </script>
 </body> 
 </html>
