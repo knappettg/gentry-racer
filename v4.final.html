@@ -1,32 +1,27 @@
 <!DOCTYPE html> 
-
 <html>
 <head>
   <title>Javascript Racer - v4 (final)</title>
   <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
   <link href="common.css" rel="stylesheet" type="text/css" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-
 <style>
   html, body {
     margin: 0;
     padding: 0;
     overflow-x: hidden;
   }
-
   #racer {
     position: relative;
     width: 100%;
     touch-action: none;
   }
-
   #canvas {
     max-width: 100%;
     height: auto;
     display: block;
     touch-action: none;
   }
-
   #touchControls {
     display: flex;
     justify-content: space-between;
@@ -41,12 +36,10 @@
     user-select: none;
     -webkit-user-select: none;
   }
-
   .touchGroup {
     display: flex;
     gap: 10px;
   }
-
   .touchButton {
     width: 68px;
     height: 68px;
@@ -63,27 +56,110 @@
     user-select: none;
     -webkit-user-select: none;
   }
-
   .touchButton.active {
     background: rgba(0, 150, 255, 0.9);
     transform: scale(0.94);
   }
-
   @media (orientation: landscape) {
     #touchControls {
       max-width: 650px;
     }
-
     .touchButton {
       width: 76px;
       height: 76px;
     }
   }
+
+  /* Game Over Overlay & Leaderboard */
+  #gameOverOverlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.78);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    font-family: sans-serif;
+    padding: 16px;
+    box-sizing: border-box;
+  }
+  .modal {
+    background: #1e1e1e;
+    color: #fff;
+    padding: 24px 28px;
+    border-radius: 12px;
+    text-align: center;
+    width: 100%;
+    max-width: 340px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+  }
+  .modal h2 {
+    margin: 0 0 8px;
+    font-size: 26px;
+    letter-spacing: 0.5px;
+  }
+  .modal p {
+    margin: 0 0 16px;
+    font-size: 16px;
+  }
+  #scoreForm {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  .modal input {
+    flex: 1;
+    padding: 9px 10px;
+    border-radius: 6px;
+    border: none;
+    font-size: 14px;
+    min-width: 0;
+  }
+  .modal button {
+    padding: 9px 14px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: bold;
+    font-size: 14px;
+  }
+  #saveScoreBtn {
+    background: #0d6efd;
+    color: #fff;
+  }
+  .modal h3 {
+    margin: 0 0 8px;
+    font-size: 16px;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: #ccc;
+  }
+  #leaderboardList {
+    text-align: left;
+    padding-left: 22px;
+    margin: 0 0 18px;
+    max-height: 180px;
+    overflow-y: auto;
+  }
+  #leaderboardList li {
+    padding: 4px 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    font-size: 14px;
+  }
+  #restartBtn {
+    background: #28a745;
+    color: #fff;
+    width: 100%;
+    padding: 12px;
+    font-size: 16px;
+  }
+  #restartBtn:hover, #saveScoreBtn:hover {
+    filter: brightness(1.08);
+  }
 </style>
 </head> 
-
 <body> 
-
   <table id="controls">
     <tr>
       <td colspan="2">
@@ -137,11 +213,9 @@
       <td><input id="fogDensity" type='range' min='0' max='50' title="integer (0-50)"></td>
     </tr>
   </table>
-
   <div id='instructions'>
     <p>Use the <b>arrow keys</b> to drive the car.</p>
   </div>
-
   <div id="racer">
     <div id="hud">
       <span id="speed"            class="hud"><span id="speed_value" class="value">0</span> mph</span>
@@ -155,26 +229,42 @@
     Loading...
   </div>
   <div id="touchControls">
-  <div class="touchGroup">
-    <button class="touchButton" data-key="left">◀</button>
-    <button class="touchButton" data-key="right">▶</button>
+    <div class="touchGroup">
+      <button class="touchButton" data-key="left">◀</button>
+      <button class="touchButton" data-key="right">▶</button>
+    </div>
+    <div class="touchGroup">
+      <button class="touchButton" data-key="slower">▼</button>
+      <button class="touchButton" data-key="faster">▲</button>
+    </div>
   </div>
-  <div class="touchGroup">
-    <button class="touchButton" data-key="slower">▼</button>
-    <button class="touchButton" data-key="faster">▲</button>
+
+  <!-- Game Over & Leaderboard Overlay -->
+  <div id="gameOverOverlay" role="dialog" aria-modal="true" aria-labelledby="crashHeading">
+    <div class="modal">
+      <h2 id="crashHeading">CRASHED!</h2>
+      <p>Time survived: <strong id="finalTime">0.00</strong> seconds</p>
+
+      <div id="scoreForm">
+        <input type="text" id="playerName" placeholder="Enter your name" maxlength="15" />
+        <button id="saveScoreBtn" type="button">Save</button>
+      </div>
+
+      <h3>Leaderboard</h3>
+      <ol id="leaderboardList"></ol>
+
+      <button id="restartBtn" type="button">Restart Race</button>
+    </div>
   </div>
-</div>
 
   <audio id='music'>
     <source src="music/racer.ogg">
     <source src="music/racer.mp3">
   </audio>
   <span id="mute"></span>
-
   <script src="stats.js"></script>
   <script src="common.js"></script>
   <script>
-
     var fps            = 60;                      // how many 'update' frames per second
     var step           = 1/fps;                   // how long is each frame (in seconds)
     var width          = 1024;                    // logical canvas width
@@ -194,8 +284,9 @@
     var ctx            = canvas.getContext('2d'); // ...and its drawing context
     var background     = null;                    // our background image (loaded below)
     var sprites        = null;                    // our spritesheet (loaded below)
-    var gentryImg = new Image();
-gentryImg.src = "images/red3.png";var resolution     = null;                    // scaling factor to provide resolution independence (computed)
+    var gentryImg      = new Image();
+    gentryImg.src    = "images/red3.png";
+    var resolution     = null;                    // scaling factor to provide resolution independence (computed)
     var roadWidth      = 2000;                    // actually half the roads width, easier math if the road spans from -roadWidth to +roadWidth
     var segmentLength  = 200;                     // length of a single segment
     var rumbleLength   = 3;                       // number of segments per red/white rumble strip
@@ -219,75 +310,176 @@ gentryImg.src = "images/red3.png";var resolution     = null;                    
     var totalCars      = 200;                     // total number of cars on the road
     var currentLapTime = 0;                       // current lap time
     var lastLapTime    = null;                    // last lap time
-
     var keyLeft        = false;
     var keyRight       = false;
     var keyFaster      = false;
     var keySlower      = false;
 
+    // Survival timer, crash state, and leaderboard
+    var LEADERBOARD_KEY = 'gentryRacerScores';
+    var runStartTime    = 0;
+    var survivalTime    = 0;
+    var isGameOver      = false;
+    var hasStartedRun   = false;
 
+    var overlay         = Dom.get('gameOverOverlay');
+    var finalTimeEl     = Dom.get('finalTime');
+    var playerNameInput = Dom.get('playerName');
+    var saveScoreBtn    = Dom.get('saveScoreBtn');
+    var scoreForm       = Dom.get('scoreForm');
+    var leaderboardList = Dom.get('leaderboardList');
+    var restartBtn      = Dom.get('restartBtn');
+
+    function startSurvivalTimer() {
+      runStartTime = performance.now();
+      survivalTime = 0;
+      isGameOver = false;
+      hasStartedRun = true;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function getScores() {
+      try {
+        var raw = localStorage.getItem(LEADERBOARD_KEY);
+        var parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function renderLeaderboard() {
+      var scores = getScores();
+      if (!scores.length) {
+        leaderboardList.innerHTML = '<li>No scores yet — be the first!</li>';
+        return;
+      }
+      leaderboardList.innerHTML = scores
+        .map(function(entry) {
+          var safeName = escapeHtml(entry.name || 'Anonymous');
+          var secs = Number(entry.time || 0).toFixed(2);
+          return '<li>' + safeName + ' — <strong>' + secs + 's</strong></li>';
+        })
+        .join('');
+    }
+
+    function saveScore() {
+      var name = (playerNameInput.value || '').trim() || 'Anonymous';
+      var scores = getScores();
+      scores.push({ name: name, time: Number(survivalTime.toFixed(2)) });
+      scores.sort(function(a, b) { return b.time - a.time; });
+      var topScores = scores.slice(0, 10);
+      try {
+        localStorage.setItem(LEADERBOARD_KEY, JSON.stringify(topScores));
+      } catch (e) {
+        // Ignore storage quota / private-mode errors
+      }
+      scoreForm.style.display = 'none';
+      renderLeaderboard();
+    }
+
+    function handleCrash() {
+      if (isGameOver) return;
+      isGameOver = true;
+      speed = 0;
+      keyLeft = keyRight = keyFaster = keySlower = false;
+
+      survivalTime = hasStartedRun ? (performance.now() - runStartTime) / 1000 : 0;
+      finalTimeEl.textContent = survivalTime.toFixed(2);
+
+      scoreForm.style.display = 'flex';
+      playerNameInput.value = '';
+      renderLeaderboard();
+      overlay.style.display = 'flex';
+      setTimeout(function() { playerNameInput.focus(); }, 0);
+    }
+
+    function restartRace() {
+      overlay.style.display = 'none';
+      playerX = 0;
+      position = 0;
+      speed = 0;
+      skyOffset = 0;
+      hillOffset = 0;
+      treeOffset = 0;
+      currentLapTime = 0;
+      lastLapTime = null;
+      keyLeft = keyRight = keyFaster = keySlower = false;
+      updateHud('speed', 0);
+      updateHud('current_lap_time', formatTime(0));
+      resetCars();
+      startSurvivalTimer();
+    }
+
+    saveScoreBtn.addEventListener('click', saveScore);
+    playerNameInput.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        saveScore();
+      }
+    });
+    restartBtn.addEventListener('click', restartRace);
+
+    var touchButtons = document.querySelectorAll('.touchButton');
+    touchButtons.forEach(function(button) {
+      function press() {
+        if (isGameOver) return;
+        button.classList.add('active');
+        if (button.dataset.key === 'left') keyLeft = true;
+        if (button.dataset.key === 'right') keyRight = true;
+        if (button.dataset.key === 'faster') keyFaster = true;
+        if (button.dataset.key === 'slower') keySlower = true;
+      }
+      function release() {
+        button.classList.remove('active');
+        if (button.dataset.key === 'left') keyLeft = false;
+        if (button.dataset.key === 'right') keyRight = false;
+        if (button.dataset.key === 'faster') keyFaster = false;
+        if (button.dataset.key === 'slower') keySlower = false;
+      }
+      button.addEventListener('pointerdown', function(e) {
+        e.preventDefault();
+        press();
+        button.setPointerCapture(e.pointerId);
+      });
+      button.addEventListener('pointerup', release);
+      button.addEventListener('pointercancel', release);
+      button.addEventListener('lostpointercapture', release);
+    });
+    window.addEventListener('blur', function() {
+      keyLeft = keyRight = keyFaster = keySlower = false;
+    });
+    window.addEventListener('keydown', function(e) {
+      if (
+        e.key === 'ArrowUp' ||
+        e.key === 'ArrowDown' ||
+        e.key === 'ArrowLeft' ||
+        e.key === 'ArrowRight'
+      ) {
+        e.preventDefault();
+      }
+    }, { passive: false });
     
-var touchButtons = document.querySelectorAll('.touchButton');
-
-touchButtons.forEach(function(button) {
-
-  function press() {
-    button.classList.add('active');
-
-    if (button.dataset.key === 'left') keyLeft = true;
-    if (button.dataset.key === 'right') keyRight = true;
-    if (button.dataset.key === 'faster') keyFaster = true;
-    if (button.dataset.key === 'slower') keySlower = true;
-  }
-
-  function release() {
-    button.classList.remove('active');
-
-    if (button.dataset.key === 'left') keyLeft = false;
-    if (button.dataset.key === 'right') keyRight = false;
-    if (button.dataset.key === 'faster') keyFaster = false;
-    if (button.dataset.key === 'slower') keySlower = false;
-  }
-
-  button.addEventListener('pointerdown', function(e) {
-    e.preventDefault();
-    press();
-    button.setPointerCapture(e.pointerId);
-  });
-
-  button.addEventListener('pointerup', release);
-  button.addEventListener('pointercancel', release);
-  button.addEventListener('lostpointercapture', release);
-
-});
-
-window.addEventListener('blur', function() {
-  keyLeft = keyRight = keyFaster = keySlower = false;
-});
-window.addEventListener('keydown', function(e) {
-  if (
-    e.key === 'ArrowUp' ||
-    e.key === 'ArrowDown' ||
-    e.key === 'ArrowLeft' ||
-    e.key === 'ArrowRight'
-  ) {
-    e.preventDefault();
-  }
-}, { passive: false });
-    
-
     var hud = {
       speed:            { value: null, dom: Dom.get('speed_value')            },
       current_lap_time: { value: null, dom: Dom.get('current_lap_time_value') },
       last_lap_time:    { value: null, dom: Dom.get('last_lap_time_value')    },
       fast_lap_time:    { value: null, dom: Dom.get('fast_lap_time_value')    }
-    }
+    };
 
     //=========================================================================
     // UPDATE THE GAME WORLD
     //=========================================================================
-
     function update(dt) {
+      if (isGameOver) return;
 
       var n, car, carW, sprite, spriteW;
       var playerSegment = findSegment(position+playerZ);
@@ -295,42 +487,33 @@ window.addEventListener('keydown', function(e) {
       var speedPercent  = speed/maxSpeed;
       var dx            = dt * 2 * speedPercent; // at top speed, should be able to cross from left to right (-1 to 1) in 1 second
       var startPosition = position;
-
       updateCars(dt, playerSegment, playerW);
-
       position = Util.increase(position, dt * speed, trackLength);
-
       if (keyLeft)
         playerX = playerX - dx;
       else if (keyRight)
         playerX = playerX + dx;
-
       playerX = playerX - (dx * speedPercent * playerSegment.curve * centrifugal);
-
       if (keyFaster)
         speed = Util.accelerate(speed, accel, dt);
       else if (keySlower)
         speed = Util.accelerate(speed, breaking, dt);
       else
         speed = Util.accelerate(speed, decel, dt);
-
-
       if ((playerX < -1) || (playerX > 1)) {
-
         if (speed > offRoadLimit)
           speed = Util.accelerate(speed, offRoadDecel, dt);
-
         for(n = 0 ; n < playerSegment.sprites.length ; n++) {
           sprite  = playerSegment.sprites[n];
           spriteW = sprite.source.w * SPRITES.SCALE;
           if (Util.overlap(playerX, playerW, sprite.offset + spriteW/2 * (sprite.offset > 0 ? 1 : -1), spriteW)) {
             speed = maxSpeed/5;
             position = Util.increase(playerSegment.p1.world.z, -playerZ, trackLength); // stop in front of sprite (at front of segment)
-            break;
+            handleCrash();
+            return;
           }
         }
       }
-
       for(n = 0 ; n < playerSegment.cars.length ; n++) {
         car  = playerSegment.cars[n];
         carW = car.sprite.w * SPRITES.SCALE;
@@ -338,18 +521,16 @@ window.addEventListener('keydown', function(e) {
           if (Util.overlap(playerX, playerW, car.offset, carW, 0.8)) {
             speed    = car.speed * (car.speed/speed);
             position = Util.increase(car.z, -playerZ, trackLength);
-            break;
+            handleCrash();
+            return;
           }
         }
       }
-
       playerX = Util.limit(playerX, -3, 3);     // dont ever let it go too far out of bounds
       speed   = Util.limit(speed, 0, maxSpeed); // or exceed maxSpeed
-
       skyOffset  = Util.increase(skyOffset,  skySpeed  * playerSegment.curve * (position-startPosition)/segmentLength, 1);
       hillOffset = Util.increase(hillOffset, hillSpeed * playerSegment.curve * (position-startPosition)/segmentLength, 1);
       treeOffset = Util.increase(treeOffset, treeSpeed * playerSegment.curve * (position-startPosition)/segmentLength, 1);
-
       if (position > playerZ) {
         if (currentLapTime && (startPosition < playerZ)) {
           lastLapTime    = currentLapTime;
@@ -371,15 +552,12 @@ window.addEventListener('keydown', function(e) {
           currentLapTime += dt;
         }
       }
-
       updateHud('speed',            5 * Math.round(speed/500));
       updateHud('current_lap_time', formatTime(currentLapTime));
     }
-
     //-------------------------------------------------------------------------
-
     function updateCars(dt, playerSegment, playerW) {
-      var n, car, oldSegment, newSegment;
+      var n, car, oldSegment, newSegment, index;
       for(n = 0 ; n < cars.length ; n++) {
         car         = cars[n];
         oldSegment  = findSegment(car.z);
@@ -394,18 +572,13 @@ window.addEventListener('keydown', function(e) {
         }
       }
     }
-
     function updateCarOffset(car, carSegment, playerSegment, playerW) {
-
       var i, j, dir, segment, otherCar, otherCarW, lookahead = 20, carW = car.sprite.w * SPRITES.SCALE;
-
       // optimization, dont bother steering around other cars when 'out of sight' of the player
       if ((carSegment.index - playerSegment.index) > drawDistance)
         return 0;
-
       for(i = 1 ; i < lookahead ; i++) {
         segment = segments[(carSegment.index+i)%segments.length];
-
         if ((segment === playerSegment) && (car.speed > speed) && (Util.overlap(playerX, playerW, car.offset, carW, 1.2))) {
           if (playerX > 0.5)
             dir = -1;
@@ -415,7 +588,6 @@ window.addEventListener('keydown', function(e) {
             dir = (car.offset > playerX) ? 1 : -1;
           return dir * 1/i * (car.speed-speed)/maxSpeed; // the closer the cars (smaller i) and the greated the speed ratio, the larger the offset
         }
-
         for(j = 0 ; j < segment.cars.length ; j++) {
           otherCar  = segment.cars[j];
           otherCarW = otherCar.sprite.w * SPRITES.SCALE;
@@ -430,7 +602,6 @@ window.addEventListener('keydown', function(e) {
           }
         }
       }
-
       // if no cars ahead, but I have somehow ended up off road, then steer back on
       if (car.offset < -0.9)
         return 0.1;
@@ -439,16 +610,13 @@ window.addEventListener('keydown', function(e) {
       else
         return 0;
     }
-
     //-------------------------------------------------------------------------
-
     function updateHud(key, value) { // accessing DOM can be slow, so only do it if value has changed
       if (hud[key].value !== value) {
         hud[key].value = value;
         Dom.set(hud[key].dom, value);
       }
     }
-
     function formatTime(dt) {
       var minutes = Math.floor(dt/60);
       var seconds = Math.floor(dt - (minutes * 60));
@@ -458,49 +626,36 @@ window.addEventListener('keydown', function(e) {
       else
         return seconds + "." + tenths;
     }
-
     //=========================================================================
     // RENDER THE GAME WORLD
     //=========================================================================
-
     function render() {
-
       var baseSegment   = findSegment(position);
       var basePercent   = Util.percentRemaining(position, segmentLength);
       var playerSegment = findSegment(position+playerZ);
       var playerPercent = Util.percentRemaining(position+playerZ, segmentLength);
       var playerY       = Util.interpolate(playerSegment.p1.world.y, playerSegment.p2.world.y, playerPercent);
       var maxy          = height;
-
       var x  = 0;
       var dx = - (baseSegment.curve * basePercent);
-
       ctx.clearRect(0, 0, width, height);
-
       Render.background(ctx, background, width, height, BACKGROUND.SKY,   skyOffset,  resolution * skySpeed  * playerY);
       Render.background(ctx, background, width, height, BACKGROUND.HILLS, hillOffset, resolution * hillSpeed * playerY);
       Render.background(ctx, background, width, height, BACKGROUND.TREES, treeOffset, resolution * treeSpeed * playerY);
-
       var n, i, segment, car, sprite, spriteScale, spriteX, spriteY;
-
       for(n = 0 ; n < drawDistance ; n++) {
-
         segment        = segments[(baseSegment.index + n) % segments.length];
         segment.looped = segment.index < baseSegment.index;
         segment.fog    = Util.exponentialFog(n/drawDistance, fogDensity);
         segment.clip   = maxy;
-
         Util.project(segment.p1, (playerX * roadWidth) - x,      playerY + cameraHeight, position - (segment.looped ? trackLength : 0), cameraDepth, width, height, roadWidth);
         Util.project(segment.p2, (playerX * roadWidth) - x - dx, playerY + cameraHeight, position - (segment.looped ? trackLength : 0), cameraDepth, width, height, roadWidth);
-
         x  = x + dx;
         dx = dx + segment.curve;
-
         if ((segment.p1.camera.z <= cameraDepth)         || // behind us
             (segment.p2.screen.y >= segment.p1.screen.y) || // back face cull
             (segment.p2.screen.y >= maxy))                  // clip by (already rendered) hill
           continue;
-
         Render.segment(ctx, width, lanes,
                        segment.p1.screen.x,
                        segment.p1.screen.y,
@@ -510,13 +665,10 @@ window.addEventListener('keydown', function(e) {
                        segment.p2.screen.w,
                        segment.fog,
                        segment.color);
-
         maxy = segment.p1.screen.y;
       }
-
       for(n = (drawDistance-1) ; n > 0 ; n--) {
         segment = segments[(baseSegment.index + n) % segments.length];
-
         for(i = 0 ; i < segment.cars.length ; i++) {
           car         = segment.cars[i];
           sprite      = car.sprite;
@@ -525,7 +677,6 @@ window.addEventListener('keydown', function(e) {
           spriteY     = Util.interpolate(segment.p1.screen.y,     segment.p2.screen.y,     car.percent);
           Render.sprite(ctx, width, height, resolution, roadWidth, sprites, car.sprite, spriteScale, spriteX, spriteY, -0.5, -1, segment.clip);
         }
-
         for(i = 0 ; i < segment.sprites.length ; i++) {
           sprite      = segment.sprites[i];
           spriteScale = segment.p1.screen.scale;
@@ -533,28 +684,23 @@ window.addEventListener('keydown', function(e) {
           spriteY     = segment.p1.screen.y;
           Render.sprite(ctx, width, height, resolution, roadWidth, sprites, sprite.source, spriteScale, spriteX, spriteY, (sprite.offset < 0 ? -1 : 0), -1, segment.clip);
         }
-
         if (segment == playerSegment) {
           if (gentryImg.complete && gentryImg.naturalWidth > 0) {
-  var carW = width * 0.26;
-  var carH = carW * (gentryImg.naturalHeight / gentryImg.naturalWidth);
-  var bounce = (speed / maxSpeed) * (Math.random() > 0.5 ? 2 : -2);
-  ctx.drawImage(gentryImg, (width - carW) / 2, height - carH - 12 + bounce, carW, carH);
-}
+            var carW = width * 0.26;
+            var carH = carW * (gentryImg.naturalHeight / gentryImg.naturalWidth);
+            var bounce = isGameOver ? 0 : (speed / maxSpeed) * (Math.random() > 0.5 ? 2 : -2);
+            ctx.drawImage(gentryImg, (width - carW) / 2, height - carH - 12 + bounce, carW, carH);
+          }
         }
       }
     }
-
     function findSegment(z) {
       return segments[Math.floor(z/segmentLength) % segments.length]; 
     }
-
     //=========================================================================
     // BUILD ROAD GEOMETRY
     //=========================================================================
-
     function lastY() { return (segments.length == 0) ? 0 : segments[segments.length-1].p2.world.y; }
-
     function addSegment(curve, y) {
       var n = segments.length;
       segments.push({
@@ -567,11 +713,9 @@ window.addEventListener('keydown', function(e) {
           color: Math.floor(n/rumbleLength)%2 ? COLORS.DARK : COLORS.LIGHT
       });
     }
-
     function addSprite(n, sprite, offset) {
       segments[n].sprites.push({ source: sprite, offset: offset });
     }
-
     function addRoad(enter, hold, leave, curve, y) {
       var startY   = lastY();
       var endY     = startY + (Util.toInt(y, 0) * segmentLength);
@@ -583,31 +727,26 @@ window.addEventListener('keydown', function(e) {
       for(n = 0 ; n < leave ; n++)
         addSegment(Util.easeInOut(curve, 0, n/leave), Util.easeInOut(startY, endY, (enter+hold+n)/total));
     }
-
     var ROAD = {
       LENGTH: { NONE: 0, SHORT:  25, MEDIUM:   50, LONG:  100 },
       HILL:   { NONE: 0, LOW:    20, MEDIUM:   40, HIGH:   60 },
       CURVE:  { NONE: 0, EASY:    2, MEDIUM:    4, HARD:    6 }
     };
-
     function addStraight(num) {
       num = num || ROAD.LENGTH.MEDIUM;
       addRoad(num, num, num, 0, 0);
     }
-
     function addHill(num, height) {
       num    = num    || ROAD.LENGTH.MEDIUM;
       height = height || ROAD.HILL.MEDIUM;
       addRoad(num, num, num, 0, height);
     }
-
     function addCurve(num, curve, height) {
       num    = num    || ROAD.LENGTH.MEDIUM;
       curve  = curve  || ROAD.CURVE.MEDIUM;
       height = height || ROAD.HILL.NONE;
       addRoad(num, num, num, curve, height);
     }
-        
     function addLowRollingHills(num, height) {
       num    = num    || ROAD.LENGTH.SHORT;
       height = height || ROAD.HILL.LOW;
@@ -618,7 +757,6 @@ window.addEventListener('keydown', function(e) {
       addRoad(num, num, num, -ROAD.CURVE.EASY,  height/2);
       addRoad(num, num, num,  0,                0);
     }
-
     function addSCurves() {
       addRoad(ROAD.LENGTH.MEDIUM, ROAD.LENGTH.MEDIUM, ROAD.LENGTH.MEDIUM,  -ROAD.CURVE.EASY,    ROAD.HILL.NONE);
       addRoad(ROAD.LENGTH.MEDIUM, ROAD.LENGTH.MEDIUM, ROAD.LENGTH.MEDIUM,   ROAD.CURVE.MEDIUM,  ROAD.HILL.MEDIUM);
@@ -626,7 +764,6 @@ window.addEventListener('keydown', function(e) {
       addRoad(ROAD.LENGTH.MEDIUM, ROAD.LENGTH.MEDIUM, ROAD.LENGTH.MEDIUM,  -ROAD.CURVE.EASY,    ROAD.HILL.MEDIUM);
       addRoad(ROAD.LENGTH.MEDIUM, ROAD.LENGTH.MEDIUM, ROAD.LENGTH.MEDIUM,  -ROAD.CURVE.MEDIUM, -ROAD.HILL.MEDIUM);
     }
-
     function addBumps() {
       addRoad(10, 10, 10, 0,  5);
       addRoad(10, 10, 10, 0, -2);
@@ -637,15 +774,12 @@ window.addEventListener('keydown', function(e) {
       addRoad(10, 10, 10, 0,  5);
       addRoad(10, 10, 10, 0, -2);
     }
-
     function addDownhillToEnd(num) {
       num = num || 200;
       addRoad(num, num, num, -ROAD.CURVE.EASY, -lastY()/segmentLength);
     }
-
     function resetRoad() {
       segments = [];
-
       addStraight(ROAD.LENGTH.SHORT);
       addLowRollingHills();
       addSCurves();
@@ -664,21 +798,16 @@ window.addEventListener('keydown', function(e) {
       addStraight();
       addSCurves();
       addDownhillToEnd();
-
       resetSprites();
       resetCars();
-
       segments[findSegment(playerZ).index + 2].color = COLORS.START;
       segments[findSegment(playerZ).index + 3].color = COLORS.START;
       for(var n = 0 ; n < rumbleLength ; n++)
         segments[segments.length-1-n].color = COLORS.FINISH;
-
       trackLength = segments.length * segmentLength;
     }
-
     function resetSprites() {
       var n, i;
-
       addSprite(20,  SPRITES.BILLBOARD07, -1);
       addSprite(40,  SPRITES.BILLBOARD06, -1);
       addSprite(60,  SPRITES.BILLBOARD08, -1);
@@ -688,27 +817,22 @@ window.addEventListener('keydown', function(e) {
       addSprite(140, SPRITES.BILLBOARD03, -1);
       addSprite(160, SPRITES.BILLBOARD04, -1);
       addSprite(180, SPRITES.BILLBOARD05, -1);
-
       addSprite(240,                  SPRITES.BILLBOARD07, -1.2);
       addSprite(240,                  SPRITES.BILLBOARD06,  1.2);
       addSprite(segments.length - 25, SPRITES.BILLBOARD07, -1.2);
       addSprite(segments.length - 25, SPRITES.BILLBOARD06,  1.2);
-
       for(n = 10 ; n < 200 ; n += 4 + Math.floor(n/100)) {
         addSprite(n, SPRITES.PALM_TREE, 0.5 + Math.random()*0.5);
         addSprite(n, SPRITES.PALM_TREE,   1 + Math.random()*2);
       }
-
       for(n = 250 ; n < 1000 ; n += 5) {
         addSprite(n,     SPRITES.COLUMN, 1.1);
         addSprite(n + Util.randomInt(0,5), SPRITES.TREE1, -1 - (Math.random() * 2));
         addSprite(n + Util.randomInt(0,5), SPRITES.TREE2, -1 - (Math.random() * 2));
       }
-
       for(n = 200 ; n < segments.length ; n += 3) {
         addSprite(n, Util.randomChoice(SPRITES.PLANTS), Util.randomChoice([1,-1]) * (2 + Math.random() * 5));
       }
-
       var side, sprite, offset;
       for(n = 1000 ; n < (segments.length-50) ; n += 100) {
         side      = Util.randomChoice([1, -1]);
@@ -718,15 +842,15 @@ window.addEventListener('keydown', function(e) {
           offset = side * (1.5 + Math.random());
           addSprite(n + Util.randomInt(0, 50), sprite, offset);
         }
-          
       }
-
     }
-
     function resetCars() {
       cars = [];
+      for (var n = 0 ; n < segments.length ; n++) {
+        segments[n].cars = [];
+      }
       var n, car, segment, offset, z, sprite, speed;
-      for (var n = 0 ; n < totalCars ; n++) {
+      for (n = 0 ; n < totalCars ; n++) {
         offset = Math.random() * Util.randomChoice([-0.8, 0.8]);
         z      = Math.floor(Math.random() * segments.length) * segmentLength;
         sprite = Util.randomChoice(SPRITES.CARS);
@@ -737,19 +861,17 @@ window.addEventListener('keydown', function(e) {
         cars.push(car);
       }
     }
-
     //=========================================================================
     // THE GAME LOOP
     //=========================================================================
-
     Game.run({
       canvas: canvas, render: render, update: update, stats: stats, step: step,
       images: ["background", "sprites"],
       keys: [
-        { keys: [KEY.LEFT,  KEY.A], mode: 'down', action: function() { keyLeft   = true;  } },
-        { keys: [KEY.RIGHT, KEY.D], mode: 'down', action: function() { keyRight  = true;  } },
-        { keys: [KEY.UP,    KEY.W], mode: 'down', action: function() { keyFaster = true;  } },
-        { keys: [KEY.DOWN,  KEY.S], mode: 'down', action: function() { keySlower = true;  } },
+        { keys: [KEY.LEFT,  KEY.A], mode: 'down', action: function() { if (!isGameOver) keyLeft   = true;  } },
+        { keys: [KEY.RIGHT, KEY.D], mode: 'down', action: function() { if (!isGameOver) keyRight  = true;  } },
+        { keys: [KEY.UP,    KEY.W], mode: 'down', action: function() { if (!isGameOver) keyFaster = true;  } },
+        { keys: [KEY.DOWN,  KEY.S], mode: 'down', action: function() { if (!isGameOver) keySlower = true;  } },
         { keys: [KEY.LEFT,  KEY.A], mode: 'up',   action: function() { keyLeft   = false; } },
         { keys: [KEY.RIGHT, KEY.D], mode: 'up',   action: function() { keyRight  = false; } },
         { keys: [KEY.UP,    KEY.W], mode: 'up',   action: function() { keyFaster = false; } },
@@ -759,11 +881,11 @@ window.addEventListener('keydown', function(e) {
         background = images[0];
         sprites    = images[1];
         reset();
+        startSurvivalTimer();
         Dom.storage.fast_lap_time = Dom.storage.fast_lap_time || 180;
         updateHud('fast_lap_time', formatTime(Util.toFloat(Dom.storage.fast_lap_time)));
       }
     });
-
     function reset(options) {
       options       = options || {};
       canvas.width  = width  = Util.toInt(options.width,          width);
@@ -780,15 +902,12 @@ window.addEventListener('keydown', function(e) {
       playerZ                = (cameraHeight * cameraDepth);
       resolution             = height/480;
       refreshTweakUI();
-
       if ((segments.length==0) || (options.segmentLength) || (options.rumbleLength))
         resetRoad(); // only rebuild road when necessary
     }
-
     //=========================================================================
     // TWEAK UI HANDLERS
     //=========================================================================
-
     Dom.on('resolution', 'change', function(ev) {
       var w, h, ratio;
       switch(ev.target.options[ev.target.selectedIndex].value) {
@@ -800,14 +919,12 @@ window.addEventListener('keydown', function(e) {
       reset({ width: w, height: h })
       Dom.blur(ev);
     });
-
     Dom.on('lanes',          'change', function(ev) { Dom.blur(ev); reset({ lanes:         ev.target.options[ev.target.selectedIndex].value }); });
     Dom.on('roadWidth',      'change', function(ev) { Dom.blur(ev); reset({ roadWidth:     Util.limit(Util.toInt(ev.target.value), Util.toInt(ev.target.getAttribute('min')), Util.toInt(ev.target.getAttribute('max'))) }); });
     Dom.on('cameraHeight',   'change', function(ev) { Dom.blur(ev); reset({ cameraHeight:  Util.limit(Util.toInt(ev.target.value), Util.toInt(ev.target.getAttribute('min')), Util.toInt(ev.target.getAttribute('max'))) }); });
     Dom.on('drawDistance',   'change', function(ev) { Dom.blur(ev); reset({ drawDistance:  Util.limit(Util.toInt(ev.target.value), Util.toInt(ev.target.getAttribute('min')), Util.toInt(ev.target.getAttribute('max'))) }); });
     Dom.on('fieldOfView',    'change', function(ev) { Dom.blur(ev); reset({ fieldOfView:   Util.limit(Util.toInt(ev.target.value), Util.toInt(ev.target.getAttribute('min')), Util.toInt(ev.target.getAttribute('max'))) }); });
     Dom.on('fogDensity',     'change', function(ev) { Dom.blur(ev); reset({ fogDensity:    Util.limit(Util.toInt(ev.target.value), Util.toInt(ev.target.getAttribute('min')), Util.toInt(ev.target.getAttribute('max'))) }); });
-
     function refreshTweakUI() {
       Dom.get('lanes').selectedIndex = lanes-1;
       Dom.get('currentRoadWidth').innerHTML      = Dom.get('roadWidth').value      = roadWidth;
@@ -816,21 +933,16 @@ window.addEventListener('keydown', function(e) {
       Dom.get('currentFieldOfView').innerHTML    = Dom.get('fieldOfView').value    = fieldOfView;
       Dom.get('currentFogDensity').innerHTML     = Dom.get('fogDensity').value     = fogDensity;
     }
-
-    //=========================================================================
-
   </script>
 <script>
 (function () {
   const buttons = document.querySelectorAll('.touchButton');
-
   const keyMap = {
     left: 'keyLeft',
     right: 'keyRight',
     faster: 'keyFaster',
     slower: 'keySlower'
   };
-
   function releaseButton(button) {
     const key = keyMap[button.dataset.key];
     if (key) {
@@ -838,48 +950,37 @@ window.addEventListener('keydown', function(e) {
     }
     button.classList.remove('active');
   }
-
   buttons.forEach(function(button) {
     button.addEventListener('pointerdown', function(e) {
       e.preventDefault();
-
+      if (window.isGameOver) return;
       const key = keyMap[button.dataset.key];
       if (!key) return;
-
       window[key] = true;
       button.classList.add('active');
-
       button.setPointerCapture(e.pointerId);
     });
-
     button.addEventListener('pointerup', function(e) {
       e.preventDefault();
       releaseButton(button);
     });
-
     button.addEventListener('pointercancel', function() {
       releaseButton(button);
     });
-
     button.addEventListener('lostpointercapture', function() {
       releaseButton(button);
     });
-
     button.addEventListener('contextmenu', function(e) {
       e.preventDefault();
     });
   });
-
   function releaseAll() {
     buttons.forEach(releaseButton);
   }
-
   window.addEventListener('blur', releaseAll);
-
   document.addEventListener('visibilitychange', function() {
     if (document.hidden) releaseAll();
   });
-
   window.addEventListener('keydown', function(e) {
     if ([
       'ArrowUp',
@@ -890,7 +991,6 @@ window.addEventListener('keydown', function(e) {
       e.preventDefault();
     }
   });
-
 })();
 </script>
 </body> 
